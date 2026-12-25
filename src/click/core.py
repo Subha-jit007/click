@@ -3813,10 +3813,33 @@ class Option(Parameter):
             value = value()
         return value
 
+    def _envvar_for_display(
+        self, ctx: Context | None
+    ) -> str | cabc.Sequence[str] | None:
+        """Environment variable names to show for this option.
+
+        An explicit ``envvar`` wins. Otherwise, when the context has an
+        ``auto_envvar_prefix``, the name is the same one help text uses.
+        """
+        if self.envvar:
+            return self.envvar
+
+        if (
+            ctx is not None
+            and self.allow_from_autoenv
+            and ctx.auto_envvar_prefix is not None
+            and self.name
+        ):
+            return f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
+
+        return None
+
     def get_error_hint(self, ctx: Context | None) -> str:
         result = super().get_error_hint(ctx)
-        if self.show_envvar and self.envvar:
-            envvars = [self.envvar] if isinstance(self.envvar, str) else self.envvar
+        envvar = self._envvar_for_display(ctx) if self.show_envvar else None
+
+        if envvar:
+            envvars = [envvar] if isinstance(envvar, str) else envvar
             # An environment variable is allowed to feature a space or a comma on all
             # platforms, hence the quotes around each.
             var_str = ", ".join(f"'{var}'" for var in envvars)
@@ -3970,14 +3993,7 @@ class Option(Parameter):
         extra: types.OptionHelpExtra = {}
 
         if self.show_envvar:
-            envvar = self.envvar
-
-            if not envvar and (
-                self.allow_from_autoenv
-                and ctx.auto_envvar_prefix is not None
-                and self.name
-            ):
-                envvar = f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
+            envvar = self._envvar_for_display(ctx)
 
             if envvar:
                 if isinstance(envvar, str):

@@ -28,6 +28,9 @@ Unreleased
 
 - Allow `flit_core` 4 as build backend. {pr}`3936`
 
+- `show_envvar` includes the automatic environment variable in error
+  hints, matching the name already shown in `--help`. {issue}`3914`
+
 - Remove deprecated classes and functions: {pr}`3929`
 
   - `BaseCommand`, deprecated in 8.2, is removed. Use {class}`Command`
